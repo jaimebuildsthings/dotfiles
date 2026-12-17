@@ -2,7 +2,11 @@
   "theme": "auto",
   "model": "claude-opus-5-5",
   "outputStyle": "Extremely Concise",
-  "attribution": false,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "statusLine": {
     "type": "command",
     "command": "sh \"$HOME/.claude/statusline.sh\""

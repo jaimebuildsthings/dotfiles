@@ -30,9 +30,7 @@
     ~/.config/tmux/tmux.conf: tmux/tmux.conf
     ~/.config/tmux/ayu-dark.conf: tmux/ayu-dark.conf
     ~/.config/tmux/ayu-light.conf: tmux/ayu-light.conf
-    # Claude Code: personal defaults. A repo's own .claude/settings.json still
-    # applies on top of these.
-    ~/.claude/settings.json: claude/settings.json
+    # Claude Code. settings.json is merged, not linked: see scripts/claude/settings
     ~/.claude/CLAUDE.md: claude/CLAUDE.md
     ~/.claude/statusline.sh: claude/statusline.sh
     ~/.claude/hooks/worktree-sweep.sh: claude/hooks/worktree-sweep.sh
@@ -64,6 +62,9 @@
     - command: brew upgrade
     - command: brew upgrade --cask
     - command: brew bundle --global
+    # Claude Code: merge claude/settings.json into the per-machine
+    # ~/.claude/settings.json. After Homebrew, which installs jq.
+    - command: ./scripts/claude/settings
     # Git: find this machine's SSH signer. After Homebrew, which installs the
     # 1Password app that provides it. Re-detected on every run.
     - command: ./scripts/git/signing

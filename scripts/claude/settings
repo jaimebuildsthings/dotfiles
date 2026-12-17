@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Merges the tracked claude/settings.json into ~/.claude/settings.json, which
+# stays a real per-machine file so whatever Claude Code, Rex or setup commands
+# write there never lands in this repo. Keys set in the repo win; lists (such
+# as permissions and hooks) keep the machine's entries and add the repo's.
+# Needs jq, so it runs after Homebrew.
+
+set -euo pipefail
+
+BASE="$(cd "$(dirname "$0")/../.." && pwd)/claude/settings.json"
+TARGET="${HOME}/.claude/settings.json"
+
+mkdir -p "${HOME}/.claude"
+
+# Older installs linked the repo file here: turn the link into a real copy
+if [[ -L "${TARGET}" ]]; then
+  cp -L "${TARGET}" "${TARGET}.tmp"
+  rm "${TARGET}"
+  mv "${TARGET}.tmp" "${TARGET}"
+  echo "claude: replaced the ~/.claude/settings.json link with a local file"
+fi
+
+[[ -s "${TARGET}" ]] || echo '{}' >"${TARGET}"
+
+tmp="$(mktemp "${HOME}/.claude/settings.XXXXXX")"
+jq --slurpfile base "${BASE}" '
+  def merge($local; $repo):
+    if ($local | type) == "object" and ($repo | type) == "object" then
+      reduce ($repo | keys_unsorted[]) as $k ($local;
+        .[$k] = (if has($k) then merge(.[$k]; $repo[$k]) else $repo[$k] end))
+    elif ($local | type) == "array" and ($repo | type) == "array" then
+      $local + ($repo - $local)
+    else $repo end;
+  merge(.; $base[0])
+' "${TARGET}" >"${tmp}"
+mv "${tmp}" "${TARGET}"
+echo "claude: merged claude/settings.json into ~/.claude/settings.json"
