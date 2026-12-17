@@ -6,8 +6,8 @@
 # ~/.ssh/config and ssh keeps the first value it sees, so a "Host *" block
 # would override that machine's own settings.
 
-# Media server, reached over Tailscale (needs Tailscale running): `ssh media`
-Host media arrg
+# Media server, reached over Tailscale (needs Tailscale running): `ssh arrg`
+Host arrg
     HostName arrg
     User asdf
     # Keep idle connections alive
