@@ -1,45 +1,42 @@
-# Node
-npm-debug.log
-yarn-error.log
+# Global git ignore, linked to ~/.config/git/ignore by ./install.
+#
+# Only things that come from this machine and its tools belong here: files
+# no project would ever want. What a project builds or depends on
+# (node_modules, logs, build output, .env) belongs in that project's own
+# .gitignore, so everyone who clones it gets the same rules.
 
-# OS or Editor files
-._*
+# macOS
 .DS_Store
-Thumbs.db
-
-# Files that might appear on external disks
+._*
+.AppleDouble
+.LSOverride
 .Spotlight-V100
 .Trashes
-.AppleDB
-.AppleDesktop
-Network Trash Folder
-Temporary Items
+.fseventsd
 .apdisk
 
-# IDE
-.idea/
+# Linux
+.directory
+.Trash-*
+.nfs*
 
+# Windows (shared and external disks)
+Thumbs.db
+Desktop.ini
 
-# asdf
-.tool-versions
-
-# vi
+# Vim and Neovim
 *~
+.*.sw[a-p]
+Session.vim
+.netrwhist
 
-# General
-*.log
+# JetBrains IDEs
+.idea/
+*.iml
 
-# Package managers
-bower_components
-node_modules
+# direnv
+.direnv/
 
-# Misc
-.npmrc
-.yarnrc
-.vscode
-*.sass-cache
-.yarn/
-.yarnrc.yml
-
-# Claude Code worktrees
+# Claude Code: worktrees and personal per-project settings
 .claude/worktrees/
+.claude/settings.local.json
