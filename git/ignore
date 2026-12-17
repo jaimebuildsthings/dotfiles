@@ -17,7 +17,7 @@ Temporary Items
 .apdisk
 
 # IDE
-.idea/ 
+.idea/
 
 
 # asdf
@@ -40,7 +40,6 @@ node_modules
 *.sass-cache
 .yarn/
 .yarnrc.yml
-.intuitgithookrc
 
 # Claude Code worktrees
 .claude/worktrees/
