@@ -1,5 +1,10 @@
-[includeIf "gitdir:~/Workspace/"]
-  path = ~/.config/git/personal.gitconfig
+# Machine-specific: written by scripts/git/identities during ./install.
+# For each profile set up here (public, personal, business, work) it applies
+# base.gitconfig, this machine's signing setup (scripts/git/signing) and that
+# profile's name, email and signing key to the repos under the directory
+# chosen on this machine.
+[include]
+  path = ~/.config/git/local.gitconfig
 [filter "lfs"]
 	required = true
 	clean = git-lfs clean -- %f

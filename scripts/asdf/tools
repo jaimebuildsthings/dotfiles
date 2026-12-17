@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Installs the language runtimes listed in asdf/tools and makes each one the
+# default for this user. For every tool it adds the asdf plugin if missing,
+# works out the version, installs it and records it in ~/.tool-versions.
+#
+# ~/.tool-versions is written per machine and is not tracked in this repo.
+# A tool that already has a default there is skipped, so running ./install
+# again is quick and never changes a version you are using. To upgrade one:
+#   asdf install <tool> <version> && asdf set -u <tool> <version>
+#
+# Needs asdf 0.16 or later (the Homebrew one).
+
+set -uo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TOOLS_FILE="${REPO_DIR}/asdf/tools"
+TOOL_VERSIONS="${HOME}/.tool-versions"
+
+if ! command -v asdf >/dev/null 2>&1; then
+  echo "asdf is not installed; skipping language runtimes." >&2
+  exit 1
+fi
+
+# Version already set as this user's default for a tool, if any.
+default_version() {
+  [[ -f "${TOOL_VERSIONS}" ]] || return 0
+  awk -v tool="$1" '$1 == tool { print $2; exit }' "${TOOL_VERSIONS}"
+}
+
+# Turns lts / latest / latest:<prefix> / an exact version into a version number.
+resolve_version() {
+  local tool="$1" wanted="$2" version
+  case "${wanted}" in
+    lts)
+      if [[ "${tool}" != nodejs ]]; then
+        echo "lts is only supported for nodejs" >&2
+        return 1
+      fi
+      # No --latest-available here: asdf takes that flag for itself and fails.
+      asdf cmd nodejs resolve lts
+      ;;
+    latest)
+      # Some plugins answer with a variant build, such as Python's
+      # free-threaded 3.x.yt. Fall back to the newest plain x.y.z release.
+      version="$(asdf latest "${tool}" | tail -n 1 | tr -d '[:space:]')"
+      if [[ ! "${version}" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+        version="$(asdf list all "${tool}" | tr -d ' ' | grep -E '^[0-9]+(\.[0-9]+)*$' | tail -n 1)"
+      fi
+      echo "${version}"
+      ;;
+    latest:*)
+      asdf latest "${tool}" "${wanted#latest:}"
+      ;;
+    *)
+      echo "${wanted}"
+      ;;
+  esac
+}
+
+failed=()
+while read -r tool wanted _; do
+  case "${tool}" in
+    "" | \#*) continue ;;
+  esac
+  if [[ -z "${wanted}" ]]; then
+    echo "${tool}: no version given in ${TOOLS_FILE}" >&2
+    failed+=("${tool}")
+    continue
+  fi
+
+  # Listed into a variable first: piping straight into `grep -q` makes grep
+  # hang up early, which pipefail then reports as "plugin missing".
+  plugins="$(asdf plugin list 2>/dev/null || true)"
+  if ! grep -qx "${tool}" <<<"${plugins}"; then
+    echo "${tool}: adding asdf plugin"
+    if ! asdf plugin add "${tool}"; then
+      failed+=("${tool}")
+      continue
+    fi
+  fi
+
+  current="$(default_version "${tool}")"
+  if [[ -n "${current}" ]]; then
+    echo "${tool}: default is already ${current}, leaving it"
+    continue
+  fi
+
+  version="$(resolve_version "${tool}" "${wanted}" | tail -n 1 | tr -d '[:space:]')"
+  # Anything that is not a plain version string is an error message that
+  # leaked through, so stop before handing it to asdf install.
+  if [[ ! "${version}" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+    echo "${tool}: could not work out a version for '${wanted}'" >&2
+    failed+=("${tool}")
+    continue
+  fi
+
+  echo "${tool}: installing ${version} (${wanted})"
+  # </dev/null keeps the install from swallowing the rest of the tools list.
+  if asdf install "${tool}" "${version}" </dev/null && asdf set -u "${tool}" "${version}"; then
+    echo "${tool}: ${version} is now the default"
+  else
+    echo "${tool}: install of ${version} failed" >&2
+    failed+=("${tool}")
+  fi
+done <"${TOOLS_FILE}"
+
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "Not set up: ${failed[*]}" >&2
+  exit 1
+fi

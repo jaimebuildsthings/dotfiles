@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Works out how commits are SSH-signed on this machine and writes the result
+# to ~/.config/git/local-signing.gitconfig, outside this repo.
+#
+# It asks nothing and runs on every ./install, so installing or moving the
+# 1Password app is picked up on the next run. Which key each profile signs
+# with is a separate concern, handled by scripts/git/identities.
+#
+# No signer found means no signing: commits still succeed, just unsigned.
+
+set -euo pipefail
+
+CONFIG_DIR="${HOME}/.config/git"
+SIGNING_CONFIG="${CONFIG_DIR}/local-signing.gitconfig"
+
+# Places the 1Password SSH signer is installed, first match wins.
+CANDIDATES=(
+  "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+  "${HOME}/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+  "/opt/1Password/op-ssh-sign"
+)
+
+signer=""
+for candidate in "${CANDIDATES[@]}"; do
+  if [[ -x "${candidate}" ]]; then
+    signer="${candidate}"
+    break
+  fi
+done
+
+mkdir -p "${CONFIG_DIR}"
+rm -f "${SIGNING_CONFIG}"
+
+if [[ -z "${signer}" ]]; then
+  echo "No 1Password SSH signer found: commits on this machine will not be signed."
+  echo "  (install the 1Password app, then run ./install again to turn signing on)"
+  exit 0
+fi
+
+git config --file "${SIGNING_CONFIG}" gpg.format ssh
+git config --file "${SIGNING_CONFIG}" gpg.ssh.program "${signer}"
+git config --file "${SIGNING_CONFIG}" commit.gpgsign true
+echo "Commits are signed with ${signer}"
+echo "  (profiles without a signing key stay unsigned)"

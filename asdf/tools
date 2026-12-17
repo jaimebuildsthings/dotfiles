@@ -1,0 +1,17 @@
+# Language runtimes that scripts/asdf/tools installs with asdf and sets as the
+# default for this user (in ~/.tool-versions).
+#
+# One per line: <asdf plugin> <version>
+#   lts      newest long-term-support release (nodejs only)
+#   latest   newest stable release; latest:3 limits it to 3.x
+#   1.2.3    an exact version
+#
+# A tool that already has a default on a machine is left alone, so re-running
+# ./install never upgrades behind your back.
+
+nodejs lts
+ruby latest
+python latest
+golang latest
+# Temurin builds are listed under the adoptopenjdk- name; 25 is the current LTS
+java latest:adoptopenjdk-25

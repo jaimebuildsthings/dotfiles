@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Makes Homebrew's fish the login shell, wherever Homebrew lives on this
+# machine. Does nothing once that is already the case, so re-running ./install
+# neither duplicates the /etc/shells entry nor asks for a password again.
+
+set -euo pipefail
+
+fish="$(brew --prefix)/bin/fish"
+if [[ ! -x "${fish}" ]]; then
+  echo "login shell: ${fish} is not installed; skipping." >&2
+  exit 1
+fi
+
+if ! grep -qxF "${fish}" /etc/shells; then
+  echo "login shell: adding ${fish} to /etc/shells (needs sudo)"
+  echo "${fish}" | sudo tee -a /etc/shells >/dev/null
+fi
+
+if [[ "${SHELL:-}" == "${fish}" ]]; then
+  echo "login shell: already ${fish}"
+else
+  echo "login shell: changing to ${fish}"
+  chsh -s "${fish}"
+fi

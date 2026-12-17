@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Installs the fish plugins listed in fish/fish_plugins, which ./install links
+# to ~/.config/fish/fish_plugins (the file fisher reads). Fisher itself is
+# fetched only when it is missing; after that this just brings the installed
+# plugins in line with the list.
+
+# stdin is closed for fish on purpose: fisher reads plugin names from stdin
+# whenever it is not a terminal, and would wait forever on an open pipe.
+
+set -euo pipefail
+
+if ! command -v fish >/dev/null 2>&1; then
+  echo "fish plugins: fish is not installed; skipping." >&2
+  exit 1
+fi
+
+fish -c '
+  if not type -q fisher
+    curl -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+    or exit 1
+  end
+  fisher update
+' </dev/null
