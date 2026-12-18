@@ -142,7 +142,8 @@
     },
     "excludedCommands": [
       "git *",
-      "gh pr create *"
+      "gh pr create *",
+      "rex session rename *"
     ]
   }
 }
