@@ -141,7 +141,8 @@
       ]
     },
     "excludedCommands": [
-      "git *"
+      "git *",
+      "gh pr create *"
     ]
   }
 }
