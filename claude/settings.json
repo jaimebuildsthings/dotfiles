@@ -65,7 +65,23 @@
       "Read(~/.docker/config.json)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.config/op/**)",
-      "Read(~/.config/gcloud/**)"
+      "Read(~/.config/gcloud/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/secrets/**)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Edit(**/credentials.json)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.gnupg/**)",
+      "Edit(~/.kube/**)",
+      "Edit(~/.netrc)",
+      "Edit(~/.npmrc)",
+      "Edit(~/.docker/config.json)",
+      "Edit(~/.config/gh/hosts.yml)",
+      "Edit(~/.config/op/**)",
+      "Edit(~/.config/gcloud/**)"
     ]
   },
   "worktree": {
@@ -88,5 +104,23 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.kube",
+        "~/.netrc",
+        "~/.npmrc",
+        "~/.docker/config.json",
+        "~/.config/gh",
+        "~/.config/op",
+        "~/.config/gcloud"
+      ]
+    }
   }
 }
