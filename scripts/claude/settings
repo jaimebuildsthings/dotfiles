@@ -3,9 +3,10 @@
 # is a real per-machine file (new or existing), so whatever Claude Code, Rex
 # or setup commands write there never lands in this repo.
 #
-# It only adds: a setting takes the repo's value, and lists (permissions,
-# hooks) gain the repo's entries that are not there yet. Nothing is removed,
-# so to drop something, delete it from ~/.claude/settings.json by hand too.
+# Each top-level setting here replaces the machine's value whole; settings
+# this file does not mention are left alone. So a setting listed here must be
+# complete: anything a machine needs inside it (a hook, a permission) belongs
+# in claude/settings.json.
 # Needs jq, so it runs after Homebrew.
 
 set -euo pipefail
@@ -27,15 +28,6 @@ fi
 tmp="$(mktemp "${HOME}/.claude/settings.XXXXXX")"
 trap 'rm -f "${tmp}"' EXIT
 
-jq --slurpfile base "${BASE}" '
-  def add($local; $repo):
-    if ($local | type) == "object" and ($repo | type) == "object" then
-      reduce ($repo | keys_unsorted[]) as $k ($local;
-        .[$k] = (if has($k) then add(.[$k]; $repo[$k]) else $repo[$k] end))
-    elif ($local | type) == "array" and ($repo | type) == "array" then
-      $local + ($repo - $local)
-    else $repo end;
-  add(.; $base[0])
-' "${TARGET}" >"${tmp}"
+jq --slurpfile base "${BASE}" '. + $base[0]' "${TARGET}" >"${tmp}"
 mv "${tmp}" "${TARGET}"
-echo "claude: added claude/settings.json to ~/.claude/settings.json"
+echo "claude: applied claude/settings.json to ~/.claude/settings.json"
