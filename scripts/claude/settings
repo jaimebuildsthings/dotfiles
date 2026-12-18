@@ -1,79 +1,41 @@
 #!/usr/bin/env bash
-# Merges the tracked claude/settings.json into ~/.claude/settings.json, which
-# stays a real per-machine file so whatever Claude Code, Rex or setup commands
-# write there never lands in this repo.
+# Adds the settings in claude/settings.json to ~/.claude/settings.json, which
+# is a real per-machine file (new or existing), so whatever Claude Code, Rex
+# or setup commands write there never lands in this repo.
 #
-# The repo's settings as last applied are remembered in
-# ~/.claude/settings.dotfiles-applied.json. Each run first takes those back
-# out of the machine's file, then puts the current ones in. So:
-#   - a setting, permission or hook removed from the repo is removed here too
-#   - a hook edited in the repo replaces the old one instead of adding a second
-#   - anything the machine added on its own is kept
-# Where both set the same plain setting, the repo wins.
+# It only adds: a setting takes the repo's value, and lists (permissions,
+# hooks) gain the repo's entries that are not there yet. Nothing is removed,
+# so to drop something, delete it from ~/.claude/settings.json by hand too.
 # Needs jq, so it runs after Homebrew.
 
 set -euo pipefail
 
 BASE="$(cd "$(dirname "$0")/../.." && pwd)/claude/settings.json"
 TARGET="${HOME}/.claude/settings.json"
-APPLIED="${HOME}/.claude/settings.dotfiles-applied.json"
-
-if ! command -v jq >/dev/null 2>&1; then
-  echo "claude: jq is not installed; settings not merged." >&2
-  exit 1
-fi
 
 mkdir -p "${HOME}/.claude"
 
 # Older installs linked the repo file here: turn the link into a real copy
 if [[ -L "${TARGET}" ]]; then
-  if [[ -e "${TARGET}" ]]; then
-    cp -L "${TARGET}" "${TARGET}.tmp"
-    rm "${TARGET}"
-    mv "${TARGET}.tmp" "${TARGET}"
-  else
-    rm "${TARGET}"
-  fi
-  echo "claude: replaced the ~/.claude/settings.json link with a local file"
+  cp "${BASE}" "${TARGET}.tmp"
+  rm "${TARGET}"
+  mv "${TARGET}.tmp" "${TARGET}"
 fi
 
 [[ -s "${TARGET}" ]] || echo '{}' >"${TARGET}"
-previous="${APPLIED}"
-[[ -s "${previous}" ]] || previous=/dev/null
 
-# Temp files are removed however the script ends, so a failed merge (such as
-# a machine file that is not valid JSON) leaves nothing behind and the
-# machine's settings untouched.
 tmp="$(mktemp "${HOME}/.claude/settings.XXXXXX")"
-tmp_applied="$(mktemp "${HOME}/.claude/settings.XXXXXX")"
-trap 'rm -f "${tmp}" "${tmp_applied}"' EXIT
+trap 'rm -f "${tmp}"' EXIT
 
-jq --slurpfile base "${BASE}" --slurpfile old "${previous}" '
-  # What is left of $local once the repo values applied last time ($old) are
-  # taken out. null means nothing is left.
-  def without($local; $old):
-    if ($local | type) == "object" and ($old | type) == "object" then
-      reduce ($old | keys_unsorted[]) as $k ($local;
-        if has($k) then
-          without(.[$k]; $old[$k]) as $rest
-          | if $rest == null then del(.[$k]) else .[$k] = $rest end
-        else . end)
-      | if . == {} then null else . end
-    elif ($local | type) == "array" and ($old | type) == "array" then
-      ($local - $old) | if . == [] then null else . end
-    elif $local == $old then null
-    else $local end;
-  def merge($local; $repo):
+jq --slurpfile base "${BASE}" '
+  def add($local; $repo):
     if ($local | type) == "object" and ($repo | type) == "object" then
       reduce ($repo | keys_unsorted[]) as $k ($local;
-        .[$k] = (if has($k) then merge(.[$k]; $repo[$k]) else $repo[$k] end))
+        .[$k] = (if has($k) then add(.[$k]; $repo[$k]) else $repo[$k] end))
     elif ($local | type) == "array" and ($repo | type) == "array" then
-      $repo + ($local - $repo)
+      $local + ($repo - $local)
     else $repo end;
-  merge(without(.; ($old[0] // {})) // {}; $base[0])
+  add(.; $base[0])
 ' "${TARGET}" >"${tmp}"
-
-cp "${BASE}" "${tmp_applied}"
 mv "${tmp}" "${TARGET}"
-mv "${tmp_applied}" "${APPLIED}"
-echo "claude: merged claude/settings.json into ~/.claude/settings.json"
+echo "claude: added claude/settings.json to ~/.claude/settings.json"
