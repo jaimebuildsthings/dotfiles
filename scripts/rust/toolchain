@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Makes stable the default Rust toolchain. Homebrew's rustup is not on PATH
+# by default, so it is called by its full location. A script (not an inline
+# command) because ./install runs its commands in the login shell, which is
+# fish, and fish does not accept bash syntax.
+
+set -euo pipefail
+
+if ! command -v brew >/dev/null 2>&1; then
+  echo "rust: Homebrew is not installed; skipping." >&2
+  exit 1
+fi
+
+"$(brew --prefix rustup)/bin/rustup" default stable

@@ -81,4 +81,5 @@
     - command: ./scripts/fish/plugins
     # rustup: Homebrew's rustup is keg-only and has no rustup-init, so call it
     # by its full path. This installs the stable toolchain.
-    - command: '"$(brew --prefix rustup)/bin/rustup" default stable'
+    # Rust: make stable the default toolchain
+    - command: ./scripts/rust/toolchain
