@@ -139,6 +139,10 @@
         "~/.cargo/credentials.toml",
         "~/.cargo/credentials"
       ]
-    }
+    },
+    "excludedCommands": [
+      "git *",
+      "gh pr create *"
+    ]
   }
 }
