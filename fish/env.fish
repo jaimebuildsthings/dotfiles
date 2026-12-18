@@ -1,0 +1,10 @@
+# Environment variables for tools. Loaded by dotfiles.fish.
+
+# Ollama. Read by `ollama serve`, which is started by hand. Models are stored in
+# ~/.ollama, outside this repo.
+# Listen on this machine only
+set -gx OLLAMA_HOST 127.0.0.1:11434
+# No cloud models or web search
+set -gx OLLAMA_NO_CLOUD 1
+# Default context window, in tokens (32K)
+set -gx OLLAMA_CONTEXT_LENGTH 32768
