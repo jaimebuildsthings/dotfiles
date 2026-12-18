@@ -36,6 +36,8 @@ brew "kubernetes-cli"
 brew "libyaml"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
+# Run large language models locally (settings in fish/env.fish)
+brew "ollama"
 # Package compiler and linker metadata toolkit
 brew "pkgconf"
 # Fast, disk space efficient package manager

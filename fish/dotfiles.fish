@@ -9,6 +9,9 @@ set fish_greeting
 # Load aliases
 source ~/.config/fish/aliases.fish
 
+# Load environment variables for tools
+source ~/.config/fish/env.fish
+
 # ASDF configuration code
 if test -z $ASDF_DATA_DIR
     set _asdf_shims "$HOME/.asdf/shims"
