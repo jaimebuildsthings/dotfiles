@@ -12,22 +12,34 @@
       recursive: true
 - link:
     # Fish
-    ~/.config/fish/config.fish: fish/config.fish
-    ~/.config/fish/fishfile: fish/fishfile
+    # Loaded from conf.d so that ~/.config/fish/config.fish stays per machine
+    ~/.config/fish/conf.d/dotfiles.fish: fish/dotfiles.fish
+    ~/.config/fish/fish_plugins: fish/fish_plugins
     ~/.config/fish/aliases.fish: fish/aliases.fish
     ~/.config/fish/functions/_multicd.fish: fish/functions/_multicd.fish
     ~/.config/fish/functions/envsource.fish: fish/functions/envsource.fish
     ~/.config/fish/functions/dockerc.fish: fish/functions/dockerc.fish
-    # vim
-    ~/.config/nvim/init.lua: nvim/init.lua
-    ~/.config/nvim/lua/keymaps.lua: nvim/lua/keymaps.lua
-    ~/.config/nvim/lua/options.lua: nvim/lua/options.lua
+    # nvim (LazyVim): the whole folder is linked, so the plugin lockfile that
+    # LazyVim writes (lazy-lock.json) lands in this repo and can be committed
+    ~/.config/nvim: nvim
 
     # ~/.vimrc: .vimrc
     # Starship
     ~/.config/starship.toml: starship/starship.toml
     # tmux
     ~/.config/tmux/tmux.conf: tmux/tmux.conf
+    ~/.config/tmux/ayu-dark.conf: tmux/ayu-dark.conf
+    ~/.config/tmux/ayu-light.conf: tmux/ayu-light.conf
+    # Claude Code. settings.json is merged, not linked: see scripts/claude/settings
+    ~/.claude/CLAUDE.md: claude/CLAUDE.md
+    ~/.claude/statusline.sh: claude/statusline.sh
+    ~/.claude/hooks/worktree-sweep.sh: claude/hooks/worktree-sweep.sh
+    ~/.claude/output-styles/extremely-concise.md: claude/output-styles/extremely-concise.md
+    # SSH: host aliases and connection defaults (see scripts/ssh/include)
+    ~/.ssh/config.d/dotfiles.conf: ssh/config
+    # Zed
+    ~/.config/zed/settings.json: zed/settings.json
+    ~/.config/zed/keymap.json: zed/keymap.json
     # Git
     ~/.config/git/:
       path: git/*
@@ -35,18 +47,38 @@
     # Homebrew
     ~/.homebrew/Brewfile:
       path: homebrew/Brewfile
+    # asdf: npm packages installed globally with every Node version
+    ~/.default-npm-packages: asdf/default-npm-packages
 - shell:
+    # macOS: never sleep while plugged in, so running agents are not interrupted.
+    # The display still sleeps on its own timer. Battery settings are untouched.
+    - command: command -v pmset >/dev/null && sudo pmset -c sleep 0
+    # SSH: make ~/.ssh/config load the linked file, keeping what is already there
+    - command: ./scripts/ssh/include
+    # Git: ask once for the public, personal, business and work repo folders, names,
+    # and emails (remembered in ~/.config/git/local*.gitconfig)
+    - command: ./scripts/git/identities
     - command: brew update
     - command: brew upgrade
     - command: brew upgrade --cask
     - command: brew bundle --global
-    # asdf
-    - command: mkdir -p ~/.config/fish/completions
-    - command: asdf completion fish > ~/.config/fish/completions/asdf.fish
-    # fish & fisher
-    - command: echo /opt/homebrew/bin/fish | sudo tee -a /etc/shells
-    - command: chsh -s /opt/homebrew/bin/fish
-    - command: fish -c "curl -sL https://git.io/fisher | source && fisher install jorgebucaran/fisher"
-    # rustup
-    - command: rustup-init -y
-    - command: rustup completions fish > ~/.config/fish/completions/rustup.fish
+    # Claude Code: merge claude/settings.json into the per-machine
+    # ~/.claude/settings.json. After Homebrew, which installs jq.
+    - command: ./scripts/claude/settings
+    # Git: find this machine's SSH signer. After Homebrew, which installs the
+    # 1Password app that provides it. Re-detected on every run.
+    - command: ./scripts/git/signing
+    # Git: ask for signing keys of profiles that were never asked. After
+    # Homebrew, because the keys usually live in 1Password.
+    - command: ./scripts/git/keys --missing
+    # asdf: install the runtimes listed in asdf/tools (skips ones already set up)
+    - command: ./scripts/asdf/tools
+    # fish: generate the per-machine setup and completion files (Homebrew paths,
+    # starship, zoxide, asdf, rustup, JAVA_HOME), then make fish the login shell
+    - command: ./scripts/fish/generate
+    - command: ./scripts/fish/login-shell
+    # fish plugins: install what fish/fish_plugins lists (fisher and the rest)
+    - command: ./scripts/fish/plugins
+    # rustup: Homebrew's rustup is keg-only and has no rustup-init, so call it
+    # by its full path. This installs the stable toolchain.
+    - command: '"$(brew --prefix rustup)/bin/rustup" default stable'

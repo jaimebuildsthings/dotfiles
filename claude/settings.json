@@ -1,0 +1,144 @@
+{
+  "theme": "auto",
+  "model": "claude-opus-5-5",
+  "outputStyle": "Extremely Concise",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "sh \"$HOME/.claude/statusline.sh\""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git blame *)",
+      "Bash(git ls-files *)",
+      "Bash(git rev-parse *)",
+      "Bash(git describe *)",
+      "Bash(git branch)",
+      "Bash(git branch -a)",
+      "Bash(git branch -v)",
+      "Bash(git branch -vv)",
+      "Bash(git branch --list *)",
+      "Bash(git remote -v)",
+      "Bash(git stash list)",
+      "Bash(ls *)",
+      "Bash(pwd)",
+      "Bash(which *)",
+      "Bash(wc *)",
+      "Bash(file *)",
+      "Bash(stat *)",
+      "Bash(du *)",
+      "Bash(df *)",
+      "Bash(tree *)",
+      "Bash(uname *)",
+      "Bash(date)",
+      "Bash(brew info *)",
+      "Bash(brew list *)",
+      "Bash(brew search *)",
+      "Bash(brew deps *)",
+      "Bash(brew leaves *)",
+      "Bash(brew outdated *)",
+      "Bash(brew config)",
+      "Bash(brew --prefix *)",
+      "Bash(brew --version)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/credentials.json)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.config/op/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.yarnrc)",
+      "Read(~/.yarnrc.yml)",
+      "Read(~/.config/pnpm/rc)",
+      "Read(~/Library/Preferences/pnpm/rc)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.cargo/credentials)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/secrets/**)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Edit(**/credentials.json)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.gnupg/**)",
+      "Edit(~/.kube/**)",
+      "Edit(~/.netrc)",
+      "Edit(~/.npmrc)",
+      "Edit(~/.docker/config.json)",
+      "Edit(~/.config/gh/hosts.yml)",
+      "Edit(~/.config/op/**)",
+      "Edit(~/.config/gcloud/**)",
+      "Edit(~/.yarnrc)",
+      "Edit(~/.yarnrc.yml)",
+      "Edit(~/.config/pnpm/rc)",
+      "Edit(~/Library/Preferences/pnpm/rc)",
+      "Edit(~/.cargo/credentials.toml)",
+      "Edit(~/.cargo/credentials)"
+    ]
+  },
+  "worktree": {
+    "symlinkDirectories": [
+      "node_modules",
+      ".venv",
+      "vendor"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$HOME/.claude/hooks/worktree-sweep.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.kube",
+        "~/.netrc",
+        "~/.npmrc",
+        "~/.docker/config.json",
+        "~/.config/gh",
+        "~/.config/op",
+        "~/.config/gcloud",
+        "~/.yarnrc",
+        "~/.yarnrc.yml",
+        "~/.config/pnpm/rc",
+        "~/Library/Preferences/pnpm/rc",
+        "~/.cargo/credentials.toml",
+        "~/.cargo/credentials"
+      ]
+    }
+  }
+}

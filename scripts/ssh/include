@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Makes ~/.ssh/config load the files in ~/.ssh/config.d/, where ./install
+# links the tracked ssh/config. The Include line has to come first in the
+# file, before any Host block, or it would only apply inside that block.
+# Existing contents of ~/.ssh/config are kept.
+
+set -euo pipefail
+
+SSH_DIR="${HOME}/.ssh"
+CONFIG="${SSH_DIR}/config"
+INCLUDE='Include config.d/*.conf'
+
+mkdir -p "${SSH_DIR}/config.d"
+chmod 700 "${SSH_DIR}"
+
+if [[ -f "${CONFIG}" ]] && grep -qxF "${INCLUDE}" "${CONFIG}"; then
+  echo "ssh: ~/.ssh/config already includes config.d"
+  exit 0
+fi
+
+tmp="$(mktemp "${SSH_DIR}/config.XXXXXX")"
+{
+  echo "${INCLUDE}"
+  if [[ -s "${CONFIG}" ]]; then
+    echo
+    cat "${CONFIG}"
+  fi
+} >"${tmp}"
+chmod 600 "${tmp}"
+mv "${tmp}" "${CONFIG}"
+echo "ssh: added '${INCLUDE}' to the top of ~/.ssh/config"

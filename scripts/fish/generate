@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Generates the per-machine fish files that tools produce about themselves:
+# shell setup in ~/.config/fish/conf.d/ (fish loads that folder by itself) and
+# completions in ~/.config/fish/completions/. They live outside this repo and
+# are rewritten on every ./install, so they follow tool upgrades.
+#
+# A tool that is not installed is skipped. A file is only replaced when its
+# command succeeds and prints something, so a failure never leaves an empty
+# file behind.
+
+set -uo pipefail
+
+FISH_DIR="${HOME}/.config/fish"
+mkdir -p "${FISH_DIR}/conf.d" "${FISH_DIR}/completions"
+
+failed=0
+
+# generate <file under ~/.config/fish> <command> [args...]
+generate() {
+  local target="${FISH_DIR}/$1"
+  shift
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "fish: skipping ${target##*/} ($(basename "$1") is not installed)"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp "${target}.XXXXXX")"
+  if "$@" >"${tmp}" && [[ -s "${tmp}" ]]; then
+    mv "${tmp}" "${target}"
+    echo "fish: wrote ${target/#"${HOME}"/~}"
+  else
+    rm -f "${tmp}"
+    echo "fish: could not generate ${target##*/}" >&2
+    failed=1
+  fi
+}
+
+# Homebrew's paths. The 00- prefix loads it before everything else in conf.d,
+# including the shared fish/dotfiles.fish, which relies on HOMEBREW_PREFIX.
+# brew prints nothing when its folders already lead PATH, so it is asked with
+# a bare PATH to always get the full setup.
+brew_bin="$(command -v brew || true)"
+if [[ -n "${brew_bin}" ]]; then
+  generate conf.d/00-homebrew.fish env PATH=/usr/bin:/bin "${brew_bin}" shellenv fish
+else
+  echo "fish: skipping 00-homebrew.fish (brew is not installed)"
+fi
+generate conf.d/starship.fish starship init fish --print-full-init
+generate conf.d/zoxide.fish zoxide init fish
+generate completions/asdf.fish asdf completion fish
+
+# Homebrew's rustup is keg-only, so it is not on PATH.
+if [[ -n "${brew_bin}" ]]; then
+  generate completions/rustup.fish "$(brew --prefix rustup)/bin/rustup" completions fish
+fi
+
+# JAVA_HOME follows the Java version asdf has selected, if its plugin is there.
+java_home="${ASDF_DATA_DIR:-${HOME}/.asdf}/plugins/java/set-java-home.fish"
+if [[ -f "${java_home}" ]]; then
+  generate conf.d/asdf-java.fish echo "source \"${java_home}\""
+fi
+
+exit "${failed}"

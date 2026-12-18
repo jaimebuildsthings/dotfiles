@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Asks for the SSH signing key of each git profile that scripts/git/identities
+# has set up, and nothing else. Run it any time to add or change keys:
+#
+#   ./scripts/git/keys
+#
+# ./install runs it with --missing, after Homebrew has installed 1Password
+# (where the keys usually live). In that mode it only asks about profiles that
+# have never been asked, so a profile left unsigned on purpose stays quiet.
+#
+# Keys are saved in ~/.config/git/local-<profile>.gitconfig, outside this repo.
+
+set -euo pipefail
+
+CONFIG_DIR="${HOME}/.config/git"
+only_missing=""
+[[ "${1:-}" == "--missing" ]] && only_missing=1
+
+# Marks a profile as asked, so --missing does not ask again.
+ASKED_KEY="dotfiles.signingkeyasked"
+
+profiles=()
+for file in "${CONFIG_DIR}"/local-*.gitconfig; do
+  [[ -f "${file}" ]] || continue
+  profile="$(basename "${file}" .gitconfig)"
+  profile="${profile#local-}"
+  [[ "${profile}" == signing ]] && continue
+  if [[ -n "${only_missing}" ]]; then
+    [[ -n "$(git config --file "${file}" user.signingkey 2>/dev/null || true)" ]] && continue
+    [[ "$(git config --file "${file}" "${ASKED_KEY}" 2>/dev/null || true)" == true ]] && continue
+  fi
+  profiles+=("${profile}")
+done
+
+if [[ ${#profiles[@]} -eq 0 ]]; then
+  if [[ -n "${only_missing}" ]]; then
+    echo "Git signing keys: nothing to ask (run ./scripts/git/keys to change them)"
+  else
+    echo "No git profiles yet: run ./scripts/git/identities first." >&2
+  fi
+  exit 0
+fi
+
+if [[ ! -t 0 ]]; then
+  echo "Skipping git signing key prompts: no terminal attached." >&2
+  exit 0
+fi
+
+echo "Paste each profile's public SSH key (in 1Password: open the SSH key item"
+echo "and click its public key to copy it), or give the path of a key file."
+
+for profile in "${profiles[@]}"; do
+  file="${CONFIG_DIR}/local-${profile}.gitconfig"
+  current="$(git config --file "${file}" user.signingkey 2>/dev/null || true)"
+  if [[ -n "${current}" ]]; then
+    shown="${current#key::}"
+    hint=" [keep ${shown:0:28}...] (- to stop signing)"
+  else
+    hint=" (blank for no signing)"
+  fi
+  while true; do
+    read -r -p "Signing key for ${profile} commits${hint}: " reply
+    key="${reply:-${current}}"
+    [[ "${key}" == "-" ]] && key=""
+    case "${key}" in
+      "" | key::?* | /* | \~/*)
+        break
+        ;;
+      ssh-*\ ?* | ecdsa-*\ ?* | sk-*\ ?*)
+        key="key::${key}"
+        break
+        ;;
+    esac
+    echo "Paste a public key (it starts with ssh-, ecdsa- or sk-) or give a key file path." >&2
+  done
+  if [[ -n "${key}" ]]; then
+    git config --file "${file}" user.signingkey "${key}"
+    git config --file "${file}" --unset-all commit.gpgsign 2>/dev/null || true
+    echo "Saved: ${profile} commits are signed"
+  else
+    git config --file "${file}" --unset-all user.signingkey 2>/dev/null || true
+    # Without a key, signing would make every commit fail, so opt this profile out.
+    git config --file "${file}" commit.gpgsign false
+    echo "Saved: ${profile} commits are unsigned"
+  fi
+  git config --file "${file}" "${ASKED_KEY}" true
+done

@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Asks once for the git identities used on this machine. Each profile is a
+# directory of repos plus the name and email to commit with there:
+#   public    the whole code folder (~/Code): the default for any repo that
+#             no other profile claims
+#   personal  your own org folder inside it (~/Code/<you>)
+#   business, work   further org folders, on machines that need them
+# Only personal is required. Where folders nest, the most specific one wins.
+# All profiles share git/base.gitconfig.
+# Signing is handled separately, after Homebrew has installed 1Password:
+# scripts/git/keys asks for each profile's signing key and scripts/git/signing
+# finds this machine's signer. A key already saved for a profile is kept here.
+#
+# The answers are written to ~/.config/git/local*.gitconfig, which live
+# outside this repo, so later runs of ./install reuse them without asking and
+# no name or email address is ever committed here.
+#
+# To change the answers: DOTFILES_RECONFIGURE=1 ./install
+
+set -euo pipefail
+
+PROFILES=(public personal business work)
+
+CONFIG_DIR="${HOME}/.config/git"
+LOCAL_CONFIG="${CONFIG_DIR}/local.gitconfig"
+# Kept as a literal ~ so git expands it itself.
+CONFIG_DIR_FOR_GIT='~/.config/git'
+
+if [[ -s "${LOCAL_CONFIG}" && -z "${DOTFILES_RECONFIGURE:-}" ]]; then
+  echo "Git identities already set in ${LOCAL_CONFIG}"
+  echo "  (run DOTFILES_RECONFIGURE=1 ./install to change them)"
+  exit 0
+fi
+
+if [[ ! -t 0 ]]; then
+  echo "Skipping git identity prompts: no terminal attached." >&2
+  exit 0
+fi
+
+# Directory saved for a profile by an earlier run, if any.
+previous_dir() {
+  local profile="$1" line key
+  [[ -f "${LOCAL_CONFIG}" ]] || return 0
+  git config --file "${LOCAL_CONFIG}" --get-regexp '^includeif\.gitdir:.*\.path$' 2>/dev/null |
+    while read -r line; do
+      if [[ "${line}" == *"/local-${profile}.gitconfig" ]]; then
+        key="${line% *}"
+        key="${key#includeif.gitdir:}"
+        echo "${key%/.path}"
+        break
+      fi
+    done || true
+}
+
+# Setting ($2, such as user.email) saved for a profile by an earlier run, if any.
+previous_value() {
+  git config --file "${CONFIG_DIR}/local-$1.gitconfig" "$2" 2>/dev/null || true
+}
+
+# Sets ANSWER to an absolute directory, or to nothing when the profile is skipped.
+ask_dir() {
+  local profile="$1" default="$2" hint reply dir
+  if [[ -n "${default}" ]]; then
+    hint=" [${default/#"${HOME}"/~}]"
+    [[ "${profile}" == personal ]] || hint+=" (- to skip)"
+  else
+    hint=" (blank to skip)"
+  fi
+  while true; do
+    read -r -p "Directory holding your ${profile} git repos${hint}: " reply
+    dir="${reply:-${default}}"
+    if [[ -z "${dir}" || "${dir}" == "-" ]]; then
+      if [[ "${profile}" == personal ]]; then
+        echo "The personal profile needs a directory." >&2
+        continue
+      fi
+      ANSWER=""
+      return
+    fi
+    dir="${dir/#\~/${HOME}}"
+    while [[ "${dir}" == */ && "${dir}" != "/" ]]; do
+      dir="${dir%/}"
+    done
+    if [[ "${dir}" == /* ]]; then
+      ANSWER="${dir}"
+      return
+    fi
+    echo "Please give an absolute path, or one starting with ~." >&2
+  done
+}
+
+# Sets ANSWER to a name, or to nothing to leave user.name unset.
+ask_name() {
+  local profile="$1" default="$2" hint reply
+  if [[ -n "${default}" ]]; then
+    hint=" [${default}]"
+  else
+    hint=" (blank to leave unset)"
+  fi
+  read -r -p "Name for ${profile} commits${hint}: " reply
+  ANSWER="${reply:-${default}}"
+}
+
+# Sets ANSWER to an email address, or to nothing to leave user.email unset.
+ask_email() {
+  local profile="$1" default="$2" hint reply email
+  if [[ -n "${default}" ]]; then
+    hint=" [${default}]"
+  else
+    hint=" (blank to leave unset)"
+  fi
+  while true; do
+    read -r -p "Email for ${profile} commits${hint}: " reply
+    email="${reply:-${default}}"
+    if [[ -z "${email}" || "${email}" == ?*@?* ]]; then
+      ANSWER="${email}"
+      return
+    fi
+    echo "That does not look like an email address." >&2
+  done
+}
+
+# Defaults come from where this dotfiles repo sits. For ~/Code/me/dotfiles:
+# personal is the folder that directly contains it (~/Code/me) and public is
+# the top-level folder above that (~/Code). Personal falls back to ~/Workspace
+# when the repo sits directly in $HOME or outside it; public then has no
+# default.
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+personal_default="${HOME}/Workspace"
+public_default=""
+case "${repo_dir}" in
+  "${HOME}"/*/*/*)
+    personal_default="$(dirname "${repo_dir}")"
+    relative="${repo_dir#"${HOME}"/}"
+    public_default="${HOME}/${relative%%/*}"
+    ;;
+  "${HOME}"/*/*)
+    personal_default="$(dirname "${repo_dir}")"
+    ;;
+esac
+
+dirs=()
+names=()
+emails=()
+keys=()
+asked=()
+# Name offered when a profile has none saved: the previous profile's answer,
+# starting from this account's full name where the system knows it.
+name_default="$(id -F 2>/dev/null || true)"
+for profile in "${PROFILES[@]}"; do
+  default_dir="$(previous_dir "${profile}")"
+  if [[ -z "${default_dir}" ]]; then
+    case "${profile}" in
+      public) default_dir="${public_default}" ;;
+      personal) default_dir="${personal_default}" ;;
+    esac
+  fi
+  while true; do
+    ask_dir "${profile}" "${default_dir}"
+    duplicate=""
+    for taken in ${dirs[@]+"${dirs[@]}"}; do
+      [[ -n "${ANSWER}" && "${ANSWER}" == "${taken}" ]] && duplicate=1
+    done
+    [[ -z "${duplicate}" ]] && break
+    echo "That directory already belongs to another profile." >&2
+  done
+  dirs+=("${ANSWER}")
+  if [[ -z "${ANSWER}" ]]; then
+    names+=("")
+    emails+=("")
+    keys+=("")
+    asked+=("")
+    continue
+  fi
+  [[ -d "${ANSWER}" ]] || echo "Note: ${ANSWER} does not exist yet; the profile applies once it does."
+  saved_name="$(previous_value "${profile}" user.name)"
+  ask_name "${profile}" "${saved_name:-${name_default}}"
+  names+=("${ANSWER}")
+  [[ -z "${ANSWER}" ]] || name_default="${ANSWER}"
+  ask_email "${profile}" "$(previous_value "${profile}" user.email)"
+  emails+=("${ANSWER}")
+  # Not asked here: carried over from what scripts/git/keys saved earlier.
+  keys+=("$(previous_value "${profile}" user.signingkey)")
+  asked+=("$(previous_value "${profile}" dotfiles.signingkeyasked)")
+done
+
+# Rewrite everything from the answers, so skipped profiles leave nothing behind.
+mkdir -p "${CONFIG_DIR}"
+rm -f "${LOCAL_CONFIG}"
+# Git lets the last matching include win, so write the shortest directory first
+# and the longest last: when one profile's folder sits inside another's, the
+# more specific one decides.
+order="$(for i in "${!PROFILES[@]}"; do echo "${#dirs[$i]} ${i}"; done | sort -n | awk '{print $2}')"
+for i in ${order}; do
+  profile="${PROFILES[$i]}"
+  dir="${dirs[$i]}"
+  name="${names[$i]}"
+  email="${emails[$i]}"
+  key="${keys[$i]}"
+  profile_config="${CONFIG_DIR}/local-${profile}.gitconfig"
+  rm -f "${profile_config}"
+  if [[ -z "${dir}" ]]; then
+    echo "Skipped: ${profile} profile"
+    continue
+  fi
+  section="includeIf.gitdir:${dir}/.path"
+  git config --file "${LOCAL_CONFIG}" --add "${section}" "${CONFIG_DIR_FOR_GIT}/base.gitconfig"
+  # Written by scripts/git/signing; git ignores it while it does not exist.
+  git config --file "${LOCAL_CONFIG}" --add "${section}" "${CONFIG_DIR_FOR_GIT}/local-signing.gitconfig"
+  # Last, so the profile can override the two files above.
+  git config --file "${LOCAL_CONFIG}" --add "${section}" "${CONFIG_DIR_FOR_GIT}/local-${profile}.gitconfig"
+  if [[ -n "${name}" ]]; then
+    git config --file "${profile_config}" user.name "${name}"
+  fi
+  if [[ -n "${email}" ]]; then
+    git config --file "${profile_config}" user.email "${email}"
+  fi
+  if [[ -n "${key}" ]]; then
+    git config --file "${profile_config}" user.signingkey "${key}"
+    signing="signing key set"
+  else
+    # Without a key, signing would make every commit fail, so opt this profile out.
+    git config --file "${profile_config}" commit.gpgsign false
+    signing="unsigned"
+  fi
+  if [[ "${asked[$i]}" == true ]]; then
+    git config --file "${profile_config}" dotfiles.signingkeyasked true
+  fi
+  echo "Saved: ${profile} repos under ${dir}/ commit as ${name:-<no name set>} <${email:-no email set}>, ${signing}"
+done

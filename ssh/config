@@ -1,0 +1,19 @@
+# Linked to ~/.ssh/config.d/dotfiles.conf by ./install, and pulled into
+# ~/.ssh/config by an Include line that scripts/ssh/include adds. Anything
+# already in ~/.ssh/config on a machine is left as it is.
+#
+# Only named hosts belong here. This file is read before the rest of
+# ~/.ssh/config and ssh keeps the first value it sees, so a "Host *" block
+# would override that machine's own settings.
+
+# Media server, reached over Tailscale (needs Tailscale running): `ssh arrg`
+Host arrg
+    HostName arrg
+    User asdf
+    # Keep idle connections alive
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    # Reuse one connection for 10 minutes, so repeat logins are instant
+    ControlMaster auto
+    ControlPath ~/.ssh/cm-%C
+    ControlPersist 10m
