@@ -66,6 +66,12 @@
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.config/op/**)",
       "Read(~/.config/gcloud/**)",
+      "Read(~/.yarnrc)",
+      "Read(~/.yarnrc.yml)",
+      "Read(~/.config/pnpm/rc)",
+      "Read(~/Library/Preferences/pnpm/rc)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.cargo/credentials)",
       "Edit(**/.env)",
       "Edit(**/.env.*)",
       "Edit(**/secrets/**)",
@@ -81,7 +87,13 @@
       "Edit(~/.docker/config.json)",
       "Edit(~/.config/gh/hosts.yml)",
       "Edit(~/.config/op/**)",
-      "Edit(~/.config/gcloud/**)"
+      "Edit(~/.config/gcloud/**)",
+      "Edit(~/.yarnrc)",
+      "Edit(~/.yarnrc.yml)",
+      "Edit(~/.config/pnpm/rc)",
+      "Edit(~/Library/Preferences/pnpm/rc)",
+      "Edit(~/.cargo/credentials.toml)",
+      "Edit(~/.cargo/credentials)"
     ]
   },
   "worktree": {
@@ -119,7 +131,13 @@
         "~/.docker/config.json",
         "~/.config/gh",
         "~/.config/op",
-        "~/.config/gcloud"
+        "~/.config/gcloud",
+        "~/.yarnrc",
+        "~/.yarnrc.yml",
+        "~/.config/pnpm/rc",
+        "~/Library/Preferences/pnpm/rc",
+        "~/.cargo/credentials.toml",
+        "~/.cargo/credentials"
       ]
     }
   }
