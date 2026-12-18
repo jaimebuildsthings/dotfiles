@@ -6,5 +6,5 @@
 set -gx OLLAMA_HOST 127.0.0.1:11434
 # No cloud models or web search
 set -gx OLLAMA_NO_CLOUD 1
-# Default context window, in tokens (32K)
-set -gx OLLAMA_CONTEXT_LENGTH 32768
+# Default context window, in tokens (64K)
+set -gx OLLAMA_CONTEXT_LENGTH 64000
