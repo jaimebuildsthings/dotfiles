@@ -8,3 +8,6 @@ set -gx OLLAMA_HOST 127.0.0.1:11434
 set -gx OLLAMA_NO_CLOUD 1
 # Default context window, in tokens (64K)
 set -gx OLLAMA_CONTEXT_LENGTH 64000
+
+# Ask command-line tools not to send usage data (not every tool respects it)
+set -gx DO_NOT_TRACK 1
