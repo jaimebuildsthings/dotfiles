@@ -56,6 +56,8 @@
     - command: command -v pmset >/dev/null && sudo pmset -c sleep 0
     # SSH: make ~/.ssh/config load the linked file, keeping what is already there
     - command: ./scripts/ssh/include
+    # playpen: add playpen/config and playpen/hide to the per-machine ~/.config/playpen
+    - command: ./scripts/playpen/config
     # Git: ask once for the public, personal, business and work repo folders, names,
     # and emails (remembered in ~/.config/git/local*.gitconfig)
     - command: ./scripts/git/identities
