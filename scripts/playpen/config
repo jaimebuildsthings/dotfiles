@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Adds playpen/config and playpen/hide to the files of the same name in
+# ~/.config/playpen. Those are real per-machine files, so the 1Password
+# reference of an API key (openrouter.key = op://...) and patterns from
+# `pen hide --global` can be added there and never land in this repo.
+#
+# It only adds what a file does not have yet: changes made on this machine win.
+
+set -euo pipefail
+
+BASE="$(cd "$(dirname "$0")/../.." && pwd)/playpen"
+DIR="${HOME}/.config/playpen"
+
+mkdir -p "${DIR}"
+
+# Copies the base file if there is none on this machine yet
+create() {
+  [[ ! -s "${DIR}/$1" ]] || return 1
+  cp "${BASE}/$1" "${DIR}/$1"
+  echo "playpen: created ~/.config/playpen/$1"
+}
+
+add_settings() {
+  local missing
+  # Prints the settings of the second file that the first does not have
+  missing="$(awk '
+    /^[[:space:]]*#/ || !/=/ { next }
+    { name = $0; sub(/=.*/, "", name); gsub(/^[[:space:]]+|[[:space:]]+$/, "", name) }
+    FILENAME == ARGV[1] { have[name] = 1; next }
+    !(name in have)
+  ' "${DIR}/config" "${BASE}/config")"
+
+  if [[ -z "${missing}" ]]; then
+    echo "playpen: ~/.config/playpen/config already has every setting"
+    return
+  fi
+  # The leading newline covers a file whose last line has no line break
+  printf '\n%s\n' "${missing}" >>"${DIR}/config"
+  echo "playpen: added missing settings to ~/.config/playpen/config"
+}
+
+add_patterns() {
+  local missing current
+  # Prints the patterns of the second file that the first does not have
+  missing="$(awk '
+    { gsub(/^[[:space:]]+|[[:space:]]+$/, "") }
+    /^#/ || !NF { next }
+    FILENAME == ARGV[1] { have[$0] = 1; next }
+    !($0 in have)
+  ' "${DIR}/hide" "${BASE}/hide")"
+
+  if [[ -z "${missing}" ]]; then
+    echo "playpen: ~/.config/playpen/hide already has every pattern"
+    return
+  fi
+  # The last match wins in this file, so new patterns go first: a local
+  # exception such as !example.tfvars keeps working
+  current="$(cat "${DIR}/hide")"
+  printf '%s\n\n%s\n' "${missing}" "${current}" >"${DIR}/hide"
+  echo "playpen: added missing patterns to ~/.config/playpen/hide"
+}
+
+create config || add_settings
+create hide || add_patterns

@@ -40,3 +40,5 @@ Session.vim
 # Claude Code: worktrees and personal per-project settings
 .claude/worktrees/
 .claude/settings.local.json
+
+**/.claude/.cc-writes/

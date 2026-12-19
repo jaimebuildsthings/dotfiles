@@ -1,0 +1,15 @@
+# Files playpen hides from the agent in every repo, on top of its built-in
+# list (.env*, *.pem, *.key, credentials.json, secrets/).
+
+# Terraform variables and state
+*.tfvars
+*.tfstate
+*.tfstate.*
+# Certificate bundles that include the private key
+*.p12
+*.pfx
+# Files that can hold login tokens
+.npmrc
+.netrc
+.yarnrc.yml
+kubeconfig

@@ -1,0 +1,8 @@
+# playpen (`pen`): runs coding agents in a locked-down container.
+
+# Only open git repos under this folder
+root = ~/Code
+# Never open these repos (comma-separated)
+protect = ~/Code/jaimebuildsthings/dotfiles
+# Pi packages built into the image, pinned to versions that were reviewed
+pi.packages = npm:pi-subagents@0.90.0, npm:pi-web-access@0.49.0, npm:pi-lens@4.6.2, npm:pi-intercom@0.19.0
