@@ -53,6 +53,11 @@
       "Bash(brew --prefix *)",
       "Bash(brew --version)"
     ],
+    "ask": [
+      "Edit(~/.config/**)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/CLAUDE.md)"
+    ],
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
