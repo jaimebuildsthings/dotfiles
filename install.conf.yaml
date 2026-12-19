@@ -48,6 +48,8 @@
     # Homebrew
     ~/.homebrew/Brewfile:
       path: homebrew/Brewfile
+    # shortstack: keyboard shortcuts
+    ~/.config/shortstack/shortcuts: shortstack/shortcuts
     # asdf: npm packages installed globally with every Node version
     ~/.default-npm-packages: asdf/default-npm-packages
 - shell:
@@ -65,6 +67,9 @@
     - command: brew upgrade
     - command: brew upgrade --cask
     - command: brew bundle --global
+    # shortstack: build its apps and apply shortstack/shortcuts. After Homebrew,
+    # which installs it.
+    - command: command -v shortstack >/dev/null && shortstack apply
     # Claude Code: merge claude/settings.json into the per-machine
     # ~/.claude/settings.json. After Homebrew, which installs jq.
     - command: ./scripts/claude/settings
