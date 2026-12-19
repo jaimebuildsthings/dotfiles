@@ -86,8 +86,8 @@ brew "xz"
 brew "sqlite"
 # Keyboard shortcuts and window cascade (applied by install.conf.yaml).
 # Not an official tap, so it is marked as trusted here.
-tap "jaimebuildsthings/shortstack", "https://github.com/jaimebuildsthings/shortstack", trusted: true
-brew "jaimebuildsthings/shortstack/shortstack", args: ["HEAD"]
+tap "jaimebuildsthings/shortstack", trusted: true
+brew "jaimebuildsthings/shortstack/shortstack"
 # Password manager (also provides the SSH commit signer)
 cask "1password"
 # Command-line interface for 1Password
