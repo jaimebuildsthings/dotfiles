@@ -151,7 +151,8 @@
     },
     "excludedCommands": [
       "git *",
-      "gh pr create *",
+      "gh pr *",
+      "gh issue *",
       "rex session rename *"
     ]
   }
