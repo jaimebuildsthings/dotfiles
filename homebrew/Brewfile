@@ -34,6 +34,8 @@ brew "jq"
 brew "kubernetes-cli"
 # YAML Parser
 brew "libyaml"
+# Run GGUF language models locally (settings in fish/env.fish)
+brew "llama.cpp"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
 # Run large language models locally (settings in fish/env.fish)
