@@ -42,3 +42,5 @@ Session.vim
 .claude/settings.local.json
 
 **/.claude/.cc-writes/
+
+**/.claude/settings.local.json
