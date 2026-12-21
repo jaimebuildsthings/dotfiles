@@ -21,6 +21,7 @@
     ~/.config/fish/functions/envsource.fish: fish/functions/envsource.fish
     ~/.config/fish/functions/dockerc.fish: fish/functions/dockerc.fish
     ~/.config/fish/functions/hf-update.fish: fish/functions/hf-update.fish
+    ~/.config/fish/functions/k.fish: fish/functions/k.fish
     # nvim (LazyVim): the whole folder is linked, so the plugin lockfile that
     # LazyVim writes (lazy-lock.json) lands in this repo and can be committed
     ~/.config/nvim: nvim
