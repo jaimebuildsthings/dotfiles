@@ -56,7 +56,8 @@
     "ask": [
       "Edit(~/.config/**)",
       "Edit(~/.claude/settings.json)",
-      "Edit(~/.claude/CLAUDE.md)"
+      "Edit(~/.claude/CLAUDE.md)",
+      "Edit(~/Code/jaimebuildsthings/dotfiles/claude/**)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -150,9 +151,17 @@
       ]
     },
     "excludedCommands": [
-      "git *",
+      "git fetch *",
+      "git pull *",
+      "git push *",
+      "git ls-remote *",
+      "git clone *",
+      "git commit *",
       "gh pr *",
       "gh issue *",
+      "gh run list *",
+      "gh run view *",
+      "gh repo view *",
       "rex session rename *"
     ]
   }
