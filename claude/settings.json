@@ -125,6 +125,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I \"$HOME/.claude/hooks/sandbox-guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   },
   "sandbox": {

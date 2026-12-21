@@ -20,6 +20,7 @@
     ~/.config/fish/functions/_multicd.fish: fish/functions/_multicd.fish
     ~/.config/fish/functions/envsource.fish: fish/functions/envsource.fish
     ~/.config/fish/functions/dockerc.fish: fish/functions/dockerc.fish
+    ~/.config/fish/functions/hf-update.fish: fish/functions/hf-update.fish
     # nvim (LazyVim): the whole folder is linked, so the plugin lockfile that
     # LazyVim writes (lazy-lock.json) lands in this repo and can be committed
     ~/.config/nvim: nvim
@@ -35,6 +36,7 @@
     ~/.claude/CLAUDE.md: claude/CLAUDE.md
     ~/.claude/statusline.sh: claude/statusline.sh
     ~/.claude/hooks/worktree-sweep.sh: claude/hooks/worktree-sweep.sh
+    ~/.claude/hooks/sandbox-guard.py: claude/hooks/sandbox-guard.py
     ~/.claude/output-styles/extremely-concise.md: claude/output-styles/extremely-concise.md
     # SSH: host aliases and connection defaults (see scripts/ssh/include)
     ~/.ssh/config.d/dotfiles.conf: ssh/config
