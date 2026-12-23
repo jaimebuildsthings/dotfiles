@@ -25,3 +25,10 @@
 ^~right | display right
 ^~up | display up
 ^~down | display down
+
+# Mouse shortcuts
+mouse3 | back
+mouse4 | forward
+mouse5 | mission control
+mouse3 | press @$[ | in com.superlogical.rex
+mouse4 | press @$] | in com.superlogical.rex
