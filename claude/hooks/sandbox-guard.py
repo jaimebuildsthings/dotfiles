@@ -269,7 +269,7 @@ FIXES = {
     "options": "Put no options between the command and its subcommand: instead of `git -C <path>`, run `cd <path>` in a Bash call of its own first, then the git command; put gh's -R after the subcommand.",
     "cd": "Only `cd /literal/path &&` may come first: an absolute path without quotes, ~ or variables, joined by &&. Or run the cd in a separate call before this one.",
     "move": "The shell is in {cwd}, and a `cd` in front that moves it elsewhere puts the whole call in the sandbox. Run `cd {target}` in a Bash call of its own first, then this command without the cd. If the next call still starts in {cwd}, give the user the command to run.",
-    "other": "Run it in a Bash call of its own: every command in the call must be an excluded one. Stage files with `git add` in the call before `git commit`.",
+    "other": "Run it in a Bash call of its own: every command in the call must be an excluded one.",
 }
 
 

@@ -169,12 +169,19 @@
       "git ls-remote *",
       "git clone *",
       "git commit *",
+      "git add *",
+      "git merge *",
+      "git cherry-pick *",
+      "git revert *",
+      "git rebase *",
       "git worktree *",
       "gh pr *",
       "gh issue *",
-      "gh run list *",
-      "gh run view *",
-      "gh repo view *",
+      "gh run *",
+      "gh repo *",
+      "gh api *",
+      "gh workflow *",
+      "gh release *",
       "rex session rename *"
     ]
   }
