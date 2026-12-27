@@ -169,6 +169,7 @@
       "git ls-remote *",
       "git clone *",
       "git commit *",
+      "git worktree *",
       "gh pr *",
       "gh issue *",
       "gh run list *",

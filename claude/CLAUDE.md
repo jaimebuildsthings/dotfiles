@@ -8,7 +8,7 @@
 
 ## Sandbox
 
-- Bash commands run in a sandbox, except these, which run outside it with normal network and credentials (SSH keys, `gh` login): `git fetch *`, `git pull *`, `git push *`, `git ls-remote *`, `git clone *`, `git commit *`, `gh pr *`, `gh issue *`, `gh run list *`, `gh run view *`, `gh repo view *`, `rex session rename *`. Permission rules still apply to them. They still cannot write files outside the working folder: `git config --file ~/x` and `git bundle create ~/x` fail with "Operation not permitted".
+- Bash commands run in a sandbox, except these, which run outside it with normal network and credentials (SSH keys, `gh` login): `git fetch *`, `git pull *`, `git push *`, `git ls-remote *`, `git clone *`, `git commit *`, `git worktree *`, `gh pr *`, `gh issue *`, `gh run list *`, `gh run view *`, `gh repo view *`, `rex session rename *`. Permission rules still apply to them. They still cannot write files outside the working folder: `git config --file ~/x` and `git bundle create ~/x` fail with "Operation not permitted".
 - An excluded command must start with the command itself and must not be piped: `GH_PAGER=cat gh pr list` or `gh pr list | cat` runs sandboxed and loses its credentials. A `cd /literal/path &&` in front is fine. `git -c … push` does not match either, so put no options before the subcommand.
 - Other git commands (status, diff, branch) work inside the sandbox. Everything else is sandboxed, including other `gh` commands (`gh api`, `gh repo create`, `gh run rerun`). If one of those fails on a sandbox restriction, give me the command to run myself.
 - The list comes from `sandbox.excludedCommands` in `~/.claude/settings.json`. A machine may have more there, so check it before saying a command is blocked.
