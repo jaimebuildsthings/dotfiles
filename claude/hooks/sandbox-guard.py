@@ -8,12 +8,13 @@ first and tells Claude how to write it.
 
 The shapes were found by trying them (December 2026). Runs outside the sandbox:
   - excluded commands only, joined by &&, ||, ; or newlines
-  - `cd /literal/path &&` in front, unquoted
+  - `cd /literal/path &&` in front, unquoted, when the shell is already in that folder
   - 2>&1, multi-line quoted arguments, quoted | ; & > <
 Falls back into the sandbox:
   - a pipe, &, subshell, heredoc, or any redirect but 2>&1
   - a backtick or $( anywhere, even inside single quotes
   - VAR=x in front, options before the subcommand, any other command alongside
+  - a `cd` in front that moves the shell to another folder
 
 Only patterns in ~/.claude/settings.json are enforced. Project settings can only
 make more commands acceptable, so a broad `git *` there does not block
@@ -259,23 +260,31 @@ def load_patterns(project):
 FIXES = {
     "pipe": "Remove the pipe: read the full output, or use the command's own filters (gh: --json, --jq, --limit).",
     "redirect": "Remove the redirect (only 2>&1 is allowed): the output comes back in the tool result.",
-    "heredoc": "No heredocs: write the text to a file with the Write tool in a separate call, then pass it with `git commit -F <file>` or `gh pr create --body-file <file>`.",
-    "substitution": "No backticks or $( anywhere, even quoted or escaped: put long text in a file with the Write tool and pass it with `git commit -F <file>` or `gh ... --body-file <file>`; for a computed value, run that command first and paste the result.",
+    "heredoc": "No heredocs: give a commit message as `git commit -m \"subject\" -m \"body\"` (one -m per paragraph), or write the text to a file with the Write tool in a separate call and pass it with `git commit -F <file>` or `gh pr create --body-file <file>`.",
+    "substitution": "No backticks or $( anywhere, even quoted or escaped: give a commit message as `git commit -m \"subject\" -m \"body\"`, or put long text in a file with the Write tool and pass it with `git commit -F <file>` or `gh ... --body-file <file>`; for a computed value, run that command first and paste the result.",
     "background": "Remove the &: use the Bash tool's run_in_background instead.",
     "subshell": "Remove the parentheses.",
     "keyword": "Run it on its own, not inside if/for/while or after ! or time.",
     "prefix": "Remove the variable assignment or wrapper in front: the call must start with the command itself.",
-    "options": "Put no options between the command and its subcommand: use `cd /literal/path && git push` instead of `git -C`, and put gh's -R after the subcommand.",
+    "options": "Put no options between the command and its subcommand: instead of `git -C <path>`, run `cd <path>` in a Bash call of its own first, then the git command; put gh's -R after the subcommand.",
     "cd": "Only `cd /literal/path &&` may come first: an absolute path without quotes, ~ or variables, joined by &&. Or run the cd in a separate call before this one.",
+    "move": "The shell is in {cwd}, and a `cd` in front that moves it elsewhere puts the whole call in the sandbox. Run `cd {target}` in a Bash call of its own first, then this command without the cd. If the next call still starts in {cwd}, give the user the command to run.",
     "other": "Run it in a Bash call of its own: every command in the call must be an excluded one.",
 }
 
 
-def check(command, own, every):
+def same_folder(path, cwd):
+    """Whether path is the folder cwd, or None when that cannot be told."""
+    if not cwd:
+        return None
+    return os.path.realpath(path) == os.path.realpath(cwd)
+
+
+def check(command, own, every, cwd=None):
     """The excluded command that would be sandboxed and why, or None."""
     scanner = Scanner(command)
     scanner.scan()
-    target, problems = None, set(scanner.syntax)
+    target, problems, moved_to = None, set(scanner.syntax), None
     if "`" in command or "$(" in command:
         problems.add("substitution")
 
@@ -290,12 +299,15 @@ def check(command, own, every):
         elif number == 0 and words[0] == "cd" and len(words) == 2:
             if not LITERAL_CD.match(command):
                 problems.add("cd")
+            elif same_folder(words[1], cwd) is False:
+                problems.add("move")
+                moved_to = words[1]
         else:
             problems.add("other")
     # The parts of a pipe or loop are "other" commands too; one reason is enough
     if problems & {"pipe", "keyword", "substitution"}:
         problems.discard("other")
-    return (target, problems) if target and problems else None
+    return (target, problems, moved_to) if target and problems else None
 
 
 def main():
@@ -305,14 +317,16 @@ def main():
     own, every, enabled = load_patterns(project)
     if not (enabled and own and command):
         return
-    result = check(command, own, every)
+    cwd = data.get("cwd")
+    result = check(command, own, every, cwd)
     if not result:
         return
-    target, problems = result
+    target, problems, moved_to = result
     reason = (
         f"Not run: `{target}` is meant to run outside the sandbox, but written this way "
         "it would run inside it, without credentials. Rewrite it:\n"
-        + "\n".join(f"- {text}" for key, text in FIXES.items() if key in problems)
+        + "\n".join(f"- {text}".replace("{cwd}", str(cwd)).replace("{target}", str(moved_to))
+                    for key, text in FIXES.items() if key in problems)
     )
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
